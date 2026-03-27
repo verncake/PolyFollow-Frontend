@@ -103,7 +103,7 @@ export function ActivityList({
                     {formatCurrency(item.amount)}
                   </TableCell>
                   <TableCell className="text-muted-foreground text-sm">
-                    {formatDate(item.timestamp)}
+                    {formatDate(String(item.timestamp))}
                   </TableCell>
                 </TableRow>
               ))}

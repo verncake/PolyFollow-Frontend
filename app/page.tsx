@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function Home() {
   return (
@@ -11,6 +12,7 @@ export default function Home() {
             <h1 className="text-lg font-semibold text-foreground">
               Polymarket Follow-Alpha
             </h1>
+            <ThemeToggle />
           </div>
         </div>
       </header>
