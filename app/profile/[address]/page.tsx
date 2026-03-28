@@ -14,6 +14,7 @@ import {
   SyncStatus,
 } from "@/lib/api";
 import { ScoreRadarChart } from "@/components/profile/radar-chart";
+import { PnlChart } from "@/components/profile/PnlChart";
 import { formatTimeAgo } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -553,6 +554,12 @@ export default function AddressPage({ params }: AddressPageProps) {
               <div>
                 <ScoreRadarChart address={address} />
               </div>
+            </div>
+
+            {/* P/L Chart */}
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-foreground mb-3">P/L Over Time</h2>
+              <PnlChart address={address} />
             </div>
 
             {/* Positions Tabs */}
