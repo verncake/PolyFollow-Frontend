@@ -40,7 +40,11 @@ function formatCurrency(value: number): string {
 }
 
 function formatTimestamp(timestamp: string): string {
-  return new Date(timestamp).toLocaleString('en-US', {
+  const date = new Date(timestamp);
+  if (isNaN(date.getTime())) {
+    return 'Invalid date';
+  }
+  return date.toLocaleString('en-US', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

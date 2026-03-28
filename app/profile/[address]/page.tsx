@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { use, useDeferredValue, useEffect, useCallback } from "react";
+import { use, useDeferredValue, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   getAccountSummary,
@@ -59,6 +59,18 @@ export default function AddressPage({ params }: AddressPageProps) {
   // Check if manual sync is allowed (15 min cooldown)
   const canManualSync = !manualSyncInProgress && (!lastManualSync || Date.now() - lastManualSync.getTime() > 15 * 60 * 1000);
 
+  // Ref to store manual sync polling interval ID (to prevent memory leak)
+  const manualSyncIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Cleanup manual sync interval on unmount
+  useEffect(() => {
+    return () => {
+      if (manualSyncIntervalRef.current) {
+        clearInterval(manualSyncIntervalRef.current);
+      }
+    };
+  }, []);
+
   const handleManualSync = async () => {
     if (!canManualSync) return;
     setManualSyncInProgress(true);
@@ -67,11 +79,14 @@ export default function AddressPage({ params }: AddressPageProps) {
       const result = await triggerManualSync(address);
       setLastManualSync(new Date());
       // Poll until complete
-      const pollInterval = setInterval(async () => {
+      manualSyncIntervalRef.current = setInterval(async () => {
         const status = await getSyncStatus(address);
         setManualSyncPercent(status.progress_percent);
         if (status.status === "completed" || status.status === "failed") {
-          clearInterval(pollInterval);
+          if (manualSyncIntervalRef.current) {
+            clearInterval(manualSyncIntervalRef.current);
+            manualSyncIntervalRef.current = null;
+          }
           setManualSyncInProgress(false);
           setManualSyncPercent(0);
           // Don't invalidate queries - just wait for natural auto-refresh
