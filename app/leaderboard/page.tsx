@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { getLeaderboard } from "@/lib/api";
 import { LeaderboardTable } from "@/components/leaderboard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,12 +9,23 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function LeaderboardPage() {
+  const [sortBy, setSortBy] = useState<string>("score");
+
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["leaderboard"],
-    queryFn: () => getLeaderboard({ limit: 200 }),
+    queryKey: ["leaderboard", sortBy],
+    queryFn: () => getLeaderboard({ limit: 200, sort_by: sortBy }),
+    staleTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    placeholderData: undefined,
   });
+
+  const handleSortChange = (column: string) => {
+    setSortBy(column);
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -27,7 +39,9 @@ export default function LeaderboardPage() {
                 Top Polymarket traders ranked by composite score
               </p>
             </div>
-            <Button
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <Button
               variant="ghost"
               size="sm"
               onClick={() => refetch()}
@@ -37,6 +51,7 @@ export default function LeaderboardPage() {
               <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
               Refresh
             </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -131,7 +146,11 @@ export default function LeaderboardPage() {
                 <CardTitle>Top Traders</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <LeaderboardTable data={data.entries} />
+                <LeaderboardTable
+                  data={data.entries}
+                  sortBy={sortBy}
+                  onSortChange={handleSortChange}
+                />
               </CardContent>
             </Card>
           </>

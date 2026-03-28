@@ -76,6 +76,7 @@ export interface LeaderboardResponse {
   cached: boolean;
   category?: string;
   time_period?: string;
+  sort_by?: string;
 }
 
 export interface AccountSummary {
@@ -94,9 +95,28 @@ export interface AccountSummary {
   score: number;
   data_quality: string;
   dimensions: ScoreDimensions;
+  last_updated?: string;
+  sync_needed?: boolean;
+  sync_status?: string;
 }
 
 export interface Position {
+  // Raw API fields (from Gamma API)
+  title?: string;
+  slug?: string;
+  outcome?: string;
+  size?: number;
+  totalBought?: number;
+  avgPrice?: number;
+  curPrice?: number;
+  cashPnl?: number | string;
+  realizedPnl?: number;
+  percentPnl?: number;
+  percentRealizedPnl?: number;
+  initialValue?: number;
+  currentValue?: number;
+  icon?: string;
+  // Legacy/alias fields
   market_status?: string;
   market_closed?: boolean;
   market_resolved?: boolean;
@@ -106,13 +126,11 @@ export interface Position {
   position_id?: string;
   market?: string;
   side?: string;
-  size?: string;
   entry_price?: string;
   current_price?: string;
-  cashPnl?: string;
-  realizedPnl?: string;
   createdAt?: string;
   updatedAt?: string;
+  status?: string;
 }
 
 export interface PositionsResponse {
@@ -152,11 +170,19 @@ export interface TradesResponse {
 }
 
 export interface Activity {
-  id: string;
+  id?: string;
   type: string;
+  title?: string;
+  slug?: string;
+  icon?: string;
+  outcome?: string;
+  side?: string;
+  usdcSize?: number;
+  size?: number;
+  price?: number;
+  timestamp?: string | number;
   market?: string;
   amount?: string;
-  timestamp?: string;
 }
 
 export interface ActivityResponse {
@@ -172,6 +198,7 @@ export interface AccountStats {
   total_value: number;
   usdc_e_balance: number | null;
   markets_traded_count: number;
+  avg_odds?: number;
 }
 
 export async function getLeaderboard(params?: {
@@ -179,6 +206,7 @@ export async function getLeaderboard(params?: {
   time_period?: string;
   limit?: number;
   offset?: number;
+  sort_by?: string;
 }): Promise<LeaderboardResponse> {
   return fetchApi<LeaderboardResponse>("/api/v1/leaderboard", { params });
 }
@@ -207,6 +235,8 @@ export async function getAccountPositions(
     limit?: number;
     offset?: number;
     status?: "all" | "active" | "closed" | "pending_redeem";
+    sort_by?: "TOKENS" | "CASHPNL" | "PERCENTPNL" | "CURRENT" | "INITIAL" | "TITLE" | "RESOLVING" | "PRICE" | "AVGPRICE";
+    sort_direction?: "ASC" | "DESC";
   }
 ): Promise<PositionsResponse> {
   return fetchApi(`/api/v1/account/${address}/positions`, { params });
@@ -214,7 +244,12 @@ export async function getAccountPositions(
 
 export async function getAccountClosedPositions(
   address: string,
-  params?: { limit?: number; offset?: number }
+  params?: {
+    limit?: number;
+    offset?: number;
+    sort_by?: "REALIZEDPNL" | "TITLE" | "PRICE" | "AVGPRICE" | "TIMESTAMP" | "TOTALTRADED";
+    sort_direction?: "ASC" | "DESC";
+  }
 ): Promise<ClosedPositionsResponse> {
   return fetchApi(`/api/v1/account/${address}/closed-positions`, { params });
 }
@@ -243,7 +278,63 @@ export async function getAccountActivity(
 }
 
 export async function getAccountStats(
-  address: string
+  address: string,
+  refresh?: boolean
 ): Promise<AccountStats> {
-  return fetchApi(`/api/v1/account/${address}/stats`);
+  return fetchApi(`/api/v1/account/${address}/stats${refresh ? "?refresh=true" : ""}`);
+}
+
+export interface PnLDataPoint {
+  timestamp: number;
+  pnl: number;
+  cumulative_pnl: number;
+}
+
+export interface PnLResponse {
+  address: string;
+  period: string;
+  data: PnLDataPoint[];
+}
+
+export interface PnLHistoryDataPoint {
+  timestamp: string;
+  pnl: number;
+}
+
+export interface PnLHistoryResponse {
+  address: string;
+  timeframe: string;
+  current_pnl: number;
+  data: PnLHistoryDataPoint[];
+}
+
+export async function getAccountPnl(
+  address: string,
+  period: string = "1m"
+): Promise<PnLResponse> {
+  return fetchApi(`/api/v1/account/${address}/pnl/history`, { params: { period } });
+}
+
+export async function getPnLHistory(
+  address: string,
+  timeframe: string = "1w"
+): Promise<PnLHistoryResponse> {
+  return fetchApi("/api/v1/pnl/history", { params: { address, timeframe } });
+}
+
+export interface SyncStatus {
+  status: "pending" | "syncing" | "completed" | "failed";
+  progress_percent: number;
+  estimated_seconds_remaining: number | null;
+  error: string | null;
+  last_updated: string | null;
+  manual_sync?: boolean;
+}
+
+export async function getSyncStatus(address: string): Promise<SyncStatus> {
+  return fetchApi(`/api/v1/account/${address}/sync-status`);
+}
+
+export async function triggerManualSync(address: string): Promise<SyncStatus> {
+  return fetchApi(`/api/v1/account/${address}/sync`, { method: "POST" });
 }

@@ -5,11 +5,8 @@ import {
   flexRender,
   getCoreRowModel,
   useReactTable,
-  getSortedRowModel,
-  SortingState,
   getPaginationRowModel,
 } from "@tanstack/react-table";
-import { useState } from "react";
 import { LeaderboardEntry } from "@/lib/api";
 import {
   Table,
@@ -20,31 +17,27 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUpDown, ArrowDown, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { ScoreBadge } from "./score-badge";
 
+interface LeaderboardTableProps {
+  data: LeaderboardEntry[];
+  sortBy: string;
+  sortDirection?: "ASC" | "DESC";
+  onSortChange: (column: string) => void;
+}
+
+// Define columns without header functions - we handle headers separately for server-side sorting
 const columns: ColumnDef<LeaderboardEntry>[] = [
   {
     accessorKey: "rank",
-    header: ({ column }) => (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-8 -ml-2 text-muted-foreground hover:text-foreground"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-      >
-        Rank
-        <ArrowUpDown className="ml-1 h-3 w-3" />
-      </Button>
-    ),
     cell: ({ row }) => (
       <span className="font-mono text-sm">#{row.getValue("rank")}</span>
     ),
   },
   {
     accessorKey: "address",
-    header: "Trader",
     cell: ({ row }) => {
       const address = row.getValue("address") as string;
       return (
@@ -59,17 +52,6 @@ const columns: ColumnDef<LeaderboardEntry>[] = [
   },
   {
     accessorKey: "score",
-    header: ({ column }) => (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-8 -ml-2 text-muted-foreground hover:text-foreground"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-      >
-        Score
-        <ArrowUpDown className="ml-1 h-3 w-3" />
-      </Button>
-    ),
     cell: ({ row }) => {
       const score = row.getValue("score") as number;
       return <ScoreBadge score={score} />;
@@ -77,17 +59,6 @@ const columns: ColumnDef<LeaderboardEntry>[] = [
   },
   {
     accessorKey: "win_rate",
-    header: ({ column }) => (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-8 -ml-2 text-muted-foreground hover:text-foreground"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-      >
-        Win Rate
-        <ArrowUpDown className="ml-1 h-3 w-3" />
-      </Button>
-    ),
     cell: ({ row }) => {
       const winRate = row.getValue("win_rate") as number;
       return (
@@ -99,7 +70,6 @@ const columns: ColumnDef<LeaderboardEntry>[] = [
   },
   {
     accessorKey: "profit_factor",
-    header: "Profit Factor",
     cell: ({ row }) => {
       const pf = row.getValue("profit_factor") as number;
       return (
@@ -111,24 +81,12 @@ const columns: ColumnDef<LeaderboardEntry>[] = [
   },
   {
     accessorKey: "total_trades",
-    header: ({ column }) => (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-8 -ml-2 text-muted-foreground hover:text-foreground"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-      >
-        Trades
-        <ArrowUpDown className="ml-1 h-3 w-3" />
-      </Button>
-    ),
     cell: ({ row }) => (
       <span className="text-muted-foreground">{row.getValue("total_trades")}</span>
     ),
   },
   {
     accessorKey: "data_quality",
-    header: "Quality",
     cell: ({ row }) => {
       const quality = row.getValue("data_quality") as string;
       const qualityColor = {
@@ -145,23 +103,24 @@ const columns: ColumnDef<LeaderboardEntry>[] = [
   },
 ];
 
-interface LeaderboardTableProps {
-  data: LeaderboardEntry[];
-}
+// Header configuration with sort info
+const headerConfig: { key: string; label: string; sortable: boolean }[] = [
+  { key: "rank", label: "Rank", sortable: true },
+  { key: "address", label: "Trader", sortable: false },
+  { key: "score", label: "Score", sortable: true },
+  { key: "win_rate", label: "Win Rate", sortable: true },
+  { key: "profit_factor", label: "Profit Factor", sortable: false },
+  { key: "total_trades", label: "Trades", sortable: true },
+  { key: "data_quality", label: "Quality", sortable: false },
+];
 
-export function LeaderboardTable({ data }: LeaderboardTableProps) {
-  const [sorting, setSorting] = useState<SortingState>([]);
-
+export function LeaderboardTable({ data, sortBy, sortDirection, onSortChange }: LeaderboardTableProps) {
   const table = useReactTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    state: {
-      sorting,
-    },
-    onSortingChange: setSorting,
+    state: {},
     initialState: {
       pagination: {
         pageSize: 20,
@@ -176,16 +135,32 @@ export function LeaderboardTable({ data }: LeaderboardTableProps) {
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="border-border hover:bg-transparent">
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} className="h-10 text-muted-foreground font-medium">
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </TableHead>
-                ))}
+                {headerGroup.headers.map((header) => {
+                  const config = headerConfig.find((h) => h.key === header.id);
+                  const isActive = sortBy === header.id;
+
+                  return (
+                    <TableHead key={header.id} className="h-10 text-muted-foreground font-medium">
+                      {config?.sortable ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 -ml-2 text-muted-foreground hover:text-foreground"
+                          onClick={() => onSortChange(header.id)}
+                        >
+                          {config.label}
+                          {isActive ? (
+                            <ArrowDown className="ml-1 h-3 w-3" />
+                          ) : (
+                            <ArrowUpDown className="ml-1 h-3 w-3" />
+                          )}
+                        </Button>
+                      ) : (
+                        config?.label || header.id
+                      )}
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             ))}
           </TableHeader>

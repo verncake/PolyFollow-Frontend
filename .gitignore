@@ -11,6 +11,8 @@ dist/
 
 # Testing
 coverage/
+test-results/
+playwright-report/
 
 # Environment
 .env
@@ -47,3 +49,7 @@ next-env.d.ts
 # Prisma
 prisma/*.db
 prisma/*.db-journal
+
+# Temporary files
+*.tmp
+*.temp

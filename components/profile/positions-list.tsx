@@ -130,7 +130,7 @@ export function PositionsList({
                   </TableCell>
                   <TableCell
                     className={`text-right font-medium ${
-                      parseFloat(position.cashPnl || "0") >= 0
+                      parseFloat(String(position.cashPnl || "0")) >= 0
                         ? "text-emerald-400"
                         : "text-red-400"
                     }`}
