@@ -80,17 +80,21 @@ export default function AddressPage({ params }: AddressPageProps) {
       setLastManualSync(new Date());
       // Poll until complete
       manualSyncIntervalRef.current = setInterval(async () => {
-        const status = await getSyncStatus(address);
-        setManualSyncPercent(status.progress_percent);
-        if (status.status === "completed" || status.status === "failed") {
-          if (manualSyncIntervalRef.current) {
-            clearInterval(manualSyncIntervalRef.current);
-            manualSyncIntervalRef.current = null;
+        try {
+          const status = await getSyncStatus(address);
+          setManualSyncPercent(status.progress_percent);
+          if (status.status === "completed" || status.status === "failed") {
+            if (manualSyncIntervalRef.current) {
+              clearInterval(manualSyncIntervalRef.current);
+              manualSyncIntervalRef.current = null;
+            }
+            setManualSyncInProgress(false);
+            setManualSyncPercent(0);
+            // Don't invalidate queries - just wait for natural auto-refresh
+            // This prevents the loading UI flash
           }
-          setManualSyncInProgress(false);
-          setManualSyncPercent(0);
-          // Don't invalidate queries - just wait for natural auto-refresh
-          // This prevents the loading UI flash
+        } catch (e) {
+          // Silently handle polling errors to not disrupt the UI
         }
       }, 3000);
     } catch (e) {
@@ -632,11 +636,11 @@ export default function AddressPage({ params }: AddressPageProps) {
                         <thead>
                           <tr className="text-left text-xs text-muted-foreground uppercase tracking-wider border-b border-border">
                             <th className="pb-3 font-medium">Market</th>
-                            <th className="pb-3 font-medium text-right cursor-pointer hover:text-foreground" onClick={() => {}}>
+                            <th className="pb-3 font-medium text-right">
                               AVG ↕
                             </th>
                             <th className="pb-3 font-medium text-right">Current</th>
-                            <th className="pb-3 font-medium text-right cursor-pointer hover:text-foreground" onClick={() => {}}>
+                            <th className="pb-3 font-medium text-right">
                               Value ↕
                             </th>
                           </tr>
@@ -695,7 +699,7 @@ export default function AddressPage({ params }: AddressPageProps) {
                                   ) : "—"}
                                 </div>
                                 {isPendingRedeem && (
-                                  <span className="absolute top-[10px] -right-[6px] w-2 h-2 rounded-full group" style={{ backgroundColor: "rgb(253, 197, 3)" }}>
+                                  <span className="absolute top-[10px] -right-[6px] w-2 h-2 rounded-full group" style={{ backgroundColor: "var(--color-pending)" }}>
                                     <span className="absolute right-[12px] top-1/2 -translate-y-1/2 px-2 py-1 bg-black/80 backdrop-blur-sm rounded text-xs text-white whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
                                       Pending Redeem
                                     </span>
@@ -753,10 +757,10 @@ export default function AddressPage({ params }: AddressPageProps) {
                           <tr className="text-left text-xs text-muted-foreground uppercase tracking-wider border-b border-border">
                             <th className="pb-3 font-medium">Result</th>
                             <th className="pb-3 font-medium">Market</th>
-                            <th className="pb-3 font-medium text-right cursor-pointer hover:text-foreground" onClick={() => {}}>
+                            <th className="pb-3 font-medium text-right">
                               Total Traded ↕
                             </th>
-                            <th className="pb-3 font-medium text-right cursor-pointer hover:text-foreground" onClick={() => {}}>
+                            <th className="pb-3 font-medium text-right">
                               AMOUNT WON ↕
                             </th>
                           </tr>

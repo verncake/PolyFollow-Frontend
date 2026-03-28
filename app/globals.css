@@ -109,6 +109,8 @@
   /* Global green/red */
   --color-green: rgb(66, 199, 114);
   --color-red: rgb(226, 57, 57);
+  /* Pending redeem badge */
+  --color-pending: #FDC507;
 }
 
 /* Polymarket Dark Theme - colors from ~/Work/global.css */
@@ -154,6 +156,8 @@
   /* Global green/red */
   --color-green: rgb(61, 180, 104);
   --color-red: rgb(203, 49, 49);
+  /* Pending redeem badge */
+  --color-pending: #FDC507;
 }
 
 @layer base {
