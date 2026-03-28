@@ -54,16 +54,6 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Dark mode tag colors - using space-separated RGB values for Tailwind v4 */
-.dark {
-  --color-tag-green: rgb(61, 180, 104);
-  --color-tag-green-bg: rgb(29, 53, 57);
-  --color-tag-red: rgb(203, 49, 49);
-  --color-tag-red-bg: rgb(45, 40, 51);
-  --color-green: rgb(61, 180, 104);
-  --color-red: rgb(203, 49, 49);
-}
-
 /* Polymarket Light Theme (default) - colors from ~/Work/global.css */
 :root {
   --background: #ffffff;

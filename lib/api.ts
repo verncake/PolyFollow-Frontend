@@ -96,6 +96,8 @@ export interface AccountSummary {
   data_quality: string;
   dimensions: ScoreDimensions;
   last_updated?: string;
+  sync_needed?: boolean;
+  sync_status?: string;
 }
 
 export interface Position {
@@ -107,7 +109,7 @@ export interface Position {
   totalBought?: number;
   avgPrice?: number;
   curPrice?: number;
-  cashPnl?: number;
+  cashPnl?: number | string;
   realizedPnl?: number;
   percentPnl?: number;
   percentRealizedPnl?: number;
@@ -196,6 +198,7 @@ export interface AccountStats {
   total_value: number;
   usdc_e_balance: number | null;
   markets_traded_count: number;
+  avg_odds?: number;
 }
 
 export async function getLeaderboard(params?: {

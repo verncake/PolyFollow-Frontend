@@ -221,9 +221,9 @@ export default function AddressPage({ params }: AddressPageProps) {
     // Check if sync is needed based on response
     // sync_needed: true flag or empty data indicates sync needed
     // But don't trigger if sync is already completed/failed
-    const syncNeeded = ((summary as any)?.sync_needed === true ||
+    const syncNeeded = ((summary)?.sync_needed === true ||
       (positions as any)?.sync_needed === true ||
-      ((summary as any)?.score === 0 && (positions as any)?.count === 0)) &&
+      (summary?.score === 0 && (positions as any)?.count === 0)) &&
       syncStatus?.status !== "completed" && syncStatus?.status !== "failed";
 
     if (syncNeeded && !showSyncLoader) {
@@ -545,7 +545,7 @@ export default function AddressPage({ params }: AddressPageProps) {
                   </Card>
                   <Card className="p-4">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Est. Avg Odds</p>
-                    <p className="text-lg font-semibold text-foreground">52%</p>
+                    <p className="text-lg font-semibold text-foreground">{stats?.avg_odds ? `${stats.avg_odds}%` : '—'}</p>
                   </Card>
                 </div>
               </div>
@@ -694,7 +694,7 @@ export default function AddressPage({ params }: AddressPageProps) {
                                 <div className="text-xs">
                                   {pos.cashPnl != null ? (
                                     <span>
-                                      {pos.cashPnl >= 0 ? "+" : ""}{formatCurrency(pos.cashPnl)} ({pos.percentPnl?.toFixed(1) || "0"}%)
+                                      {parseFloat(String(pos.cashPnl)) >= 0 ? "+" : ""}{formatCurrency(pos.cashPnl)} ({pos.percentPnl?.toFixed(1) || "0"}%)
                                     </span>
                                   ) : "—"}
                                 </div>
@@ -820,7 +820,7 @@ export default function AddressPage({ params }: AddressPageProps) {
                                   {(pos.avgPrice != null && pos.totalBought != null && pos.realizedPnl != null) ? formatCurrency((pos.avgPrice * pos.totalBought) + pos.realizedPnl) : "—"}
                                 </div>
                                 <div className="text-xs">
-                                  {pos.realizedPnl != null && pos.avgPrice != null && pos.totalBought ? (
+                                  {pos.realizedPnl != null && pos.avgPrice != null && pos.totalBought && pos.avgPrice > 0 && pos.totalBought > 0 ? (
                                     <span>
                                       {pos.realizedPnl >= 0 ? "+" : ""}{formatCurrency(pos.realizedPnl)} ({((pos.realizedPnl / (pos.avgPrice * pos.totalBought)) * 100).toFixed(1)}%)
                                     </span>

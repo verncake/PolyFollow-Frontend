@@ -24,7 +24,7 @@ import { ScoreBadge } from "./score-badge";
 interface LeaderboardTableProps {
   data: LeaderboardEntry[];
   sortBy: string;
-  sortDirection?: string;
+  sortDirection?: "ASC" | "DESC";
   onSortChange: (column: string) => void;
 }
 
