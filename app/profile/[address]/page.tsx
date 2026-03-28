@@ -95,7 +95,8 @@ export default function AddressPage({ params }: AddressPageProps) {
             // This prevents the loading UI flash
           }
         } catch (e) {
-          // Silently handle polling errors to not disrupt the UI
+          // Log error but continue polling - sync may recover on its own
+          console.error('Sync status polling error:', e);
         }
       }, 3000);
     } catch (e) {
@@ -236,9 +237,13 @@ export default function AddressPage({ params }: AddressPageProps) {
 
   // Track scroll position for back to top button and hide scrollbar
   useEffect(() => {
+    // Store original values for cleanup
+    const originalScrollbarWidth = document.documentElement.style.scrollbarWidth;
+    const originalMsOverflowStyle = (document.documentElement.style as unknown as Record<string, string>).msOverflowStyle;
+
     // Hide scrollbar
     document.documentElement.style.scrollbarWidth = 'none';
-    (document.documentElement.style as any).msOverflowStyle = 'none';
+    (document.documentElement.style as unknown as Record<string, string>).msOverflowStyle = 'none';
     const style = document.createElement('style');
     style.textContent = '::-webkit-scrollbar { display: none !important; }';
     document.head.appendChild(style);
@@ -250,6 +255,9 @@ export default function AddressPage({ params }: AddressPageProps) {
     return () => {
       window.removeEventListener("scroll", handleScroll);
       document.head.removeChild(style);
+      // Restore original scrollbar styles
+      document.documentElement.style.scrollbarWidth = originalScrollbarWidth;
+      (document.documentElement.style as unknown as Record<string, string>).msOverflowStyle = originalMsOverflowStyle || '';
     };
   }, []);
 
